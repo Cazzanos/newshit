@@ -1,673 +1,1240 @@
-local Library = {}
+--[[
+    🚀 BSMT UI Library
+    Modular Roblox UI Library for Exploit Developers
+    
+    GitHub: https://github.com/yourusername/bsmt-ui-lib
+    
+    Features:
+    - Modern, clean UI design
+    - Callback-driven architecture
+    - Built-in notification system
+    - ESP Preview System
+    - Error handling
+    - Fully modular
+    
+    Usage:
+    local Library = loadstring(game:HttpGet("https://raw.githubusercontent.com/yourusername/bsmt-ui-lib/main/BSMT_UI_Library.lua"))()
+    
+    Layer 1: UI Library (This file)
+    Layer 2: Your Feature Logic
+    Layer 3: Preview System
+]]
+
+local Library = {
+    Name = "BSMT UI Library",
+    Version = "1.0.0",
+    Author = "BSMT Team",
+    Notifications = {},
+    Windows = {},
+    ScreenGui = nil,
+    Theme = {
+        Background = Color3.fromRGB(20, 20, 20),
+        Secondary = Color3.fromRGB(30, 30, 30),
+        Accent = Color3.fromRGB(60, 60, 60),
+        Text = Color3.fromRGB(255, 255, 255),
+        TextDimmed = Color3.fromRGB(160, 160, 160),
+        PrimaryColor = Color3.fromRGB(0, 150, 255),
+        Success = Color3.fromRGB(0, 200, 100),
+        Warning = Color3.fromRGB(255, 150, 0),
+        Error = Color3.fromRGB(255, 60, 60),
+        Border = Color3.fromRGB(50, 50, 50),
+        Hover = Color3.fromRGB(40, 40, 40),
+        Pressed = Color3.fromRGB(50, 50, 50)
+    },
+    Settings = {
+        AnimationEnabled = true,
+        AnimationSpeed = 0.2,
+        NotificationDuration = 5,
+        MaxNotifications = 5,
+        TweenServiceEnabled = true
+    }
+}
 
 -- Services
 local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local HttpService = game:GetService("HttpService")
 
--- UI Setup
-local ScreenGui = Instance.new("ScreenGui")
-ScreenGui.Name = "UILibrary"
-ScreenGui.Parent = game.CoreGui
-ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-
--- Main Container
-local MainFrame = Instance.new("Frame")
-MainFrame.Name = "MainFrame"
-MainFrame.Size = UDim2.new(0, 400, 0, 300)
-MainFrame.Position = UDim2.new(0.5, -200, 0.5, -150)
-MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-MainFrame.BorderSizePixel = 0
-MainFrame.Active = true
-MainFrame.Draggable = true
-MainFrame.Parent = ScreenGui
-
--- Top Bar
-local TopBar = Instance.new("Frame")
-TopBar.Name = "TopBar"
-TopBar.Size = UDim2.new(1, 0, 0, 30)
-TopBar.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-TopBar.BorderSizePixel = 0
-TopBar.Parent = MainFrame
-
-local Title = Instance.new("TextLabel")
-Title.Name = "Title"
-Title.Size = UDim2.new(1, -30, 1, 0)
-Title.BackgroundTransparency = 1
-Title.Text = "BSMT UI Library"
-Title.TextColor3 = Color3.new(1, 1, 1)
-Title.TextSize = 14
-Title.Font = Enum.Font.SourceSansSemibold
-Title.Parent = TopBar
-
--- Close Button
-local CloseButton = Instance.new("TextButton")
-CloseButton.Name = "CloseButton"
-CloseButton.Size = UDim2.new(0, 30, 1, 0)
-CloseButton.Position = UDim2.new(1, -30, 0, 0)
-CloseButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
-CloseButton.Text = "X"
-CloseButton.TextColor3 = Color3.new(1, 1, 1)
-CloseButton.TextSize = 14
-CloseButton.Font = Enum.Font.SourceSansBold
-CloseButton.BorderSizePixel = 0
-CloseButton.Parent = TopBar
-
-CloseButton.MouseButton1Click:Connect(function()
-    MainFrame.Visible = not MainFrame.Visible
-end)
-
--- Tab Container
-local TabContainer = Instance.new("Frame")
-TabContainer.Name = "TabContainer"
-TabContainer.Size = UDim2.new(1, 0, 1, -30)
-TabContainer.Position = UDim2.new(0, 0, 0, 30)
-TabContainer.BackgroundTransparency = 1
-TabContainer.Parent = MainFrame
-
--- Tab Buttons
-local TabButtons = Instance.new("Frame")
-TabButtons.Name = "TabButtons"
-TabButtons.Size = UDim2.new(1, 0, 0, 30)
-TabButtons.BackgroundTransparency = 1
-TabButtons.Parent = TabContainer
-
--- Tab Content
-local TabContent = Instance.new("Frame")
-TabContent.Name = "TabContent"
-TabContent.Size = UDim2.new(1, 0, 1, -30)
-TabContent.Position = UDim2.new(0, 0, 0, 30)
-TabContent.BackgroundTransparency = 1
-TabContent.Parent = TabContainer
-
--- Notification System
-local NotificationFrame = Instance.new("Frame")
-NotificationFrame.Name = "Notifications"
-NotificationFrame.Size = UDim2.new(0, 300, 1, 0)
-NotificationFrame.Position = UDim2.new(1, -310, 0, 0)
-NotificationFrame.BackgroundTransparency = 1
-NotificationFrame.Parent = ScreenGui
-
--- Internal Variables
-local tabs = {}
-local currentTab = nil
-local notifications = {}
-local notificationCounter = 0
+-- Local Player
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
 
 -- Utility Functions
-local function tween(instance, properties, duration, style, direction)
-    local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle[style or "Quad"], Enum.EasingDirection[direction or "Out"])
-    local tween = TweenService:Create(instance, tweenInfo, properties)
+local function Create(class, properties)
+    local instance = Instance.new(class)
+    for prop, value in pairs(properties) do
+        if prop ~= "Parent" then
+            instance[prop] = value
+        end
+    end
+    if properties.Parent then
+        instance.Parent = properties.Parent
+    end
+    return instance
+end
+
+local function Tween(object, properties, duration)
+    if not Library.Settings.TweenServiceEnabled then return end
+    duration = duration or Library.Settings.AnimationSpeed
+    local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local tween = TweenService:Create(object, tweenInfo, properties)
     tween:Play()
     return tween
 end
 
-local function createTextLabel(text, size, position, parent)
-    local label = Instance.new("TextLabel")
-    label.Size = size
-    label.Position = position
-    label.BackgroundTransparency = 1
-    label.Text = text
-    label.TextColor3 = Color3.new(1, 1, 1)
-    label.TextSize = 14
-    label.TextXAlignment = Enum.TextXAlignment.Left
-    label.Font = Enum.Font.SourceSans
-    label.Parent = parent
-    return label
+local function SafeCallback(callback, ...)
+    if not callback then return end
+    local success, err = pcall(callback, ...)
+    if not success then
+        warn("[BSMT UI] Callback Error:", err)
+        Library:Notify("Callback Error", tostring(err), 6, "Error")
+    end
+    return success
 end
 
--- Library Functions
-function Library:CreateTab(name)
-    local tab = {}
+local function GenerateUID()
+    return "bsmt_" .. tostring(math.random(100000, 999999))
+end
+
+-- Initialize ScreenGui
+function Library:Init()
+    if self.ScreenGui then
+        self.ScreenGui:Destroy()
+    end
     
-    -- Tab Button
-    local tabButton = Instance.new("TextButton")
-    tabButton.Name = name .. "Button"
-    tabButton.Size = UDim2.new(0, 100, 1, -10)
-    tabButton.Position = UDim2.new(0, #tabs * 110, 0, 5)
-    tabButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-    tabButton.Text = name
-    tabButton.TextColor3 = Color3.new(1, 1, 1)
-    tabButton.TextSize = 14
-    tabButton.Font = Enum.Font.SourceSans
-    tabButton.BorderSizePixel = 0
-    tabButton.Parent = TabButtons
-    
-    -- Tab Frame
-    local tabFrame = Instance.new("ScrollingFrame")
-    tabFrame.Name = name
-    tabFrame.Size = UDim2.new(1, 0, 1, 0)
-    tabFrame.BackgroundTransparency = 1
-    tabFrame.ScrollBarThickness = 4
-    tabFrame.Visible = false
-    tabFrame.Parent = TabContent
-    
-    -- Element Container
-    local elementContainer = Instance.new("UIListLayout")
-    elementContainer.SortOrder = Enum.SortOrder.LayoutOrder
-    elementContainer.Padding = UDim.new(0, 5)
-    elementContainer.Parent = tabFrame
-    
-    -- Tab Selection
-    tabButton.MouseButton1Click:Connect(function()
-        for _, t in pairs(tabs) do
-            t.Frame.Visible = false
-            t.Button.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-        end
-        tabFrame.Visible = true
-        tabButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
-        currentTab = tab
-    end)
-    
-    -- Add to tabs table
-    table.insert(tabs, {
-        Name = name,
-        Button = tabButton,
-        Frame = tabFrame
+    self.ScreenGui = Create("ScreenGui", {
+        Name = "BSMT_UI",
+        Parent = PlayerGui,
+        ResetOnSpawn = false,
+        ZIndexBehavior = Enum.ZIndexBehavior.Global
     })
     
-    -- Auto-select first tab
-    if #tabs == 1 then
-        tabFrame.Visible = true
-        tabButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
-        currentTab = tab
-    end
+    -- Create main containers
+    self.MainContainer = Create("Frame", {
+        Name = "MainContainer",
+        Parent = self.ScreenGui,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 1, 0),
+        Position = UDim2.new(0, 0, 0, 0)
+    })
     
-    -- Toggle Element
-    function tab:Toggle(text, callback)
-        local toggle = {}
-        
-        local frame = Instance.new("Frame")
-        frame.Name = text .. "Toggle"
-        frame.Size = UDim2.new(1, -10, 0, 30)
-        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 35)
-        frame.BackgroundTransparency = 1
-        frame.Parent = tabFrame
-        
-        local label = createTextLabel(text, UDim2.new(0.7, 0, 1, 0), UDim2.new(0, 0, 0, 0), frame)
-        
-        local toggleFrame = Instance.new("Frame")
-        toggleFrame.Size = UDim2.new(0, 40, 0, 20)
-        toggleFrame.Position = UDim2.new(1, -45, 0, 5)
-        toggleFrame.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
-        toggleFrame.BorderSizePixel = 0
-        toggleFrame.Parent = frame
-        
-        local toggleButton = Instance.new("Frame")
-        toggleButton.Size = UDim2.new(0, 16, 0, 16)
-        toggleButton.Position = UDim2.new(0, 2, 0, 2)
-        toggleButton.BackgroundColor3 = Color3.new(1, 1, 1)
-        toggleButton.BorderSizePixel = 0
-        toggleButton.Parent = toggleFrame
-        
-        local state = false
-        
-        local function updateToggle()
-            if state then
-                tween(toggleButton, {Position = UDim2.new(0, 22, 0, 2)}, 0.2, "Quad", "Out")
-                tween(toggleFrame, {BackgroundColor3 = Color3.fromRGB(50, 150, 50)}, 0.2, "Quad", "Out")
-            else
-                tween(toggleButton, {Position = UDim2.new(0, 2, 0, 2)}, 0.2, "Quad", "Out")
-                tween(toggleFrame, {BackgroundColor3 = Color3.fromRGB(100, 100, 100)}, 0.2, "Quad", "Out")
-            end
-        end
-        
-        frame.MouseButton1Click:Connect(function()
-            state = not state
-            updateToggle()
-            
-            local success, err = pcall(function()
-                if callback then
-                    callback(state)
-                end
-            end)
-            
-            if not success then
-                Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
-                warn("Callback error: " .. tostring(err))
-            end
-        end)
-        
-        function toggle:SetState(newState)
-            state = newState
-            updateToggle()
-        end
-        
-        return toggle
-    end
+    self.NotificationContainer = Create("Frame", {
+        Name = "NotificationContainer",
+        Parent = self.ScreenGui,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(0, 300, 1, 0),
+        Position = UDim2.new(1, -310, 0, 10),
+        ClipsDescendants = false
+    })
     
-    -- Slider Element
-    function tab:Slider(text, min, max, default, callback)
-        local slider = {}
-        
-        local frame = Instance.new("Frame")
-        frame.Name = text .. "Slider"
-        frame.Size = UDim2.new(1, -10, 0, 50)
-        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 55)
-        frame.BackgroundTransparency = 1
-        frame.Parent = tabFrame
-        
-        local label = createTextLabel(text, UDim2.new(1, 0, 0, 20), UDim2.new(0, 0, 0, 0), frame)
-        local valueLabel = createTextLabel(default, UDim2.new(0, 50, 0, 20), UDim2.new(1, -50, 0, 0), frame)
-        
-        local sliderFrame = Instance.new("Frame")
-        sliderFrame.Size = UDim2.new(1, 0, 0, 10)
-        sliderFrame.Position = UDim2.new(0, 0, 0, 30)
-        sliderFrame.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-        sliderFrame.BorderSizePixel = 0
-        sliderFrame.Parent = frame
-        
-        local sliderButton = Instance.new("Frame")
-        sliderButton.Size = UDim2.new(0, 10, 1, 0)
-        sliderButton.BackgroundColor3 = Color3.new(1, 1, 1)
-        sliderButton.BorderSizePixel = 0
-        sliderButton.Parent = sliderFrame
-        
-        local value = default or min
-        local dragging = false
-        
-        local function updateSlider()
-            local percent = (value - min) / (max - min)
-            sliderButton.Position = UDim2.new(percent, -5, 0, 0)
-            valueLabel.Text = math.floor(value)
-        end
-        
-        sliderFrame.MouseButton1Down:Connect(function()
-            dragging = true
-            local mousePos = UserInputService:GetMouseLocation()
-            local percent = math.clamp((mousePos.X - sliderFrame.AbsolutePosition.X) / sliderFrame.AbsoluteSize.X, 0, 1)
-            value = min + (max - min) * percent
-            
-            local success, err = pcall(function()
-                if callback then
-                    callback(value)
-                end
-            end)
-            
-            if not success then
-                Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
-                warn("Callback error: " .. tostring(err))
-            end
-            
-            updateSlider()
-        end)
-        
-        UserInputService.InputChanged:Connect(function(input)
-            if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
-                local mousePos = UserInputService:GetMouseLocation()
-                local percent = math.clamp((mousePos.X - sliderFrame.AbsolutePosition.X) / sliderFrame.AbsoluteSize.X, 0, 1)
-                value = min + (max - min) * percent
-                
-                local success, err = pcall(function()
-                    if callback then
-                        callback(value)
-                    end
-                end)
-                
-                if not success then
-                    Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
-                    warn("Callback error: " .. tostring(err))
-                end
-                
-                updateSlider()
-            end
-        end)
-        
-        UserInputService.InputEnded:Connect(function(input)
-            if input.UserInputType == Enum.UserInputType.MouseButton1 then
-                dragging = false
-            end
-        end)
-        
-        updateSlider()
-        
-        function slider:SetValue(newValue)
-            value = math.clamp(newValue, min, max)
-            updateSlider()
-        end
-        
-        return slider
-    end
+    -- Load success notification
+    self:Notify("BSMT UI", "Library loaded successfully!", 3, "Success")
     
-    -- Button Element
-    function tab:Button(text, callback)
-        local button = {}
-        
-        local frame = Instance.new("Frame")
-        frame.Name = text .. "Button"
-        frame.Size = UDim2.new(1, -10, 0, 30)
-        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 35)
-        frame.BackgroundTransparency = 1
-        frame.Parent = tabFrame
-        
-        local buttonFrame = Instance.new("TextButton")
-        buttonFrame.Size = UDim2.new(1, 0, 1, 0)
-        buttonFrame.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-        buttonFrame.Text = text
-        buttonFrame.TextColor3 = Color3.new(1, 1, 1)
-        buttonFrame.TextSize = 14
-        buttonFrame.Font = Enum.Font.SourceSans
-        buttonFrame.BorderSizePixel = 0
-        buttonFrame.Parent = frame
-        
-        buttonFrame.MouseButton1Click:Connect(function()
-            local success, err = pcall(function()
-                if callback then
-                    callback()
-                end
-            end)
-            
-            if not success then
-                Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
-                warn("Callback error: " .. tostring(err))
-            end
-        end)
-        
-        return button
-    end
-    
-    -- Dropdown Element
-    function tab:Dropdown(text, options, callback)
-        local dropdown = {}
-        
-        local frame = Instance.new("Frame")
-        frame.Name = text .. "Dropdown"
-        frame.Size = UDim2.new(1, -10, 0, 30)
-        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 35)
-        frame.BackgroundTransparency = 1
-        frame.Parent = tabFrame
-        
-        local label = createTextLabel(text, UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), frame)
-        
-        local dropdownFrame = Instance.new("Frame")
-        dropdownFrame.Size = UDim2.new(1, 0, 0, 30)
-        dropdownFrame.Position = UDim2.new(0, 0, 1, 5)
-        dropdownFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-        dropdownFrame.BorderSizePixel = 0
-        dropdownFrame.Visible = false
-        dropdownFrame.Parent = frame
-        
-        local dropdownButton = Instance.new("TextButton")
-        dropdownButton.Size = UDim2.new(1, 0, 1, 0)
-        dropdownButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
-        dropdownButton.Text = "Select Option"
-        dropdownButton.TextColor3 = Color3.new(1, 1, 1)
-        dropdownButton.TextSize = 14
-        dropdownButton.Font = Enum.Font.SourceSans
-        dropdownButton.BorderSizePixel = 0
-        dropdownButton.Parent = frame
-        
-        local optionList = Instance.new("ScrollingFrame")
-        optionList.Size = UDim2.new(1, 0, 0, 100)
-        optionList.Position = UDim2.new(0, 0, 1, 0)
-        optionList.BackgroundTransparency = 1
-        optionList.ScrollBarThickness = 4
-        optionList.Visible = false
-        optionList.Parent = dropdownFrame
-        
-        local optionLayout = Instance.new("UIListLayout")
-        optionLayout.SortOrder = Enum.SortOrder.LayoutOrder
-        optionLayout.Padding = UDim.new(0, 2)
-        optionLayout.Parent = optionList
-        
-        local selectedValue = nil
-        
-        dropdownButton.MouseButton1Click:Connect(function()
-            optionList.Visible = not optionList.Visible
-            dropdownFrame.Visible = optionList.Visible
-        end)
-        
-        for _, option in ipairs(options) do
-            local optionButton = Instance.new("TextButton")
-            optionButton.Size = UDim2.new(1, 0, 0, 25)
-            optionButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
-            optionButton.Text = option
-            optionButton.TextColor3 = Color3.new(1, 1, 1)
-            optionButton.TextSize = 14
-            optionButton.Font = Enum.Font.SourceSans
-            optionButton.BorderSizePixel = 0
-            optionButton.Parent = optionList
-            
-            optionButton.MouseButton1Click:Connect(function()
-                selectedValue = option
-                dropdownButton.Text = option
-                optionList.Visible = false
-                dropdownFrame.Visible = false
-                
-                local success, err = pcall(function()
-                    if callback then
-                        callback(option)
-                    end
-                end)
-                
-                if not success then
-                    Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
-                    warn("Callback error: " .. tostring(err))
-                end
-            end)
-        end
-        
-        function dropdown:SetValue(value)
-            if table.find(options, value) then
-                selectedValue = value
-                dropdownButton.Text = value
-            end
-        end
-        
-        return dropdown
-    end
-    
-    -- Color Picker Element
-    function tab:ColorPicker(text, default, callback)
-        local colorPicker = {}
-        
-        local frame = Instance.new("Frame")
-        frame.Name = text .. "ColorPicker"
-        frame.Size = UDim2.new(1, -10, 0, 30)
-        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 35)
-        frame.BackgroundTransparency = 1
-        frame.Parent = tabFrame
-        
-        local label = createTextLabel(text, UDim2.new(0.7, 0, 1, 0), UDim2.new(0, 0, 0, 0), frame)
-        
-        local colorFrame = Instance.new("Frame")
-        colorFrame.Size = UDim2.new(0, 30, 0, 30)
-        colorFrame.Position = UDim2.new(1, -35, 0, 0)
-        colorFrame.BackgroundColor3 = default or Color3.new(1, 1, 1)
-        colorFrame.BorderSizePixel = 0
-        colorFrame.Parent = frame
-        
-        local colorValue = default or Color3.new(1, 1, 1)
-        
-        frame.MouseButton1Click:Connect(function()
-            -- In a real implementation, you would show a color picker dialog
-            -- For this example, we'll just cycle through some colors
-            local colors = {
-                Color3.new(1, 0, 0), -- Red
-                Color3.new(0, 1, 0), -- Green
-                Color3.new(0, 0, 1), -- Blue
-                Color3.new(1, 1, 0), -- Yellow
-                Color3.new(1, 0, 1), -- Magenta
-                Color3.new(0, 1, 1), -- Cyan
-                Color3.new(1, 1, 1), -- White
-            }
-            
-            local currentIndex = 1
-            for i, color in ipairs(colors) do
-                if color == colorValue then
-                    currentIndex = i
-                    break
-                end
-            end
-            
-            local nextIndex = currentIndex + 1
-            if nextIndex > #colors then
-                nextIndex = 1
-            end
-            
-            colorValue = colors[nextIndex]
-            colorFrame.BackgroundColor3 = colorValue
-            
-            local success, err = pcall(function()
-                if callback then
-                    callback(colorValue)
-                end
-            end)
-            
-            if not success then
-                Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
-                warn("Callback error: " .. tostring(err))
-            end
-        end)
-        
-        function colorPicker:SetColor(color)
-            colorValue = color
-            colorFrame.BackgroundColor3 = color
-        end
-        
-        return colorPicker
-    end
-    
-    return tab
+    print(string.format("[BSMT UI] %s v%s initialized", self.Name, self.Version))
 end
 
 -- Notification System
 function Library:Notify(title, message, duration, type)
-    duration = duration or 3
-    type = type or "Info"
+    title = title or "Notification"
+    message = message or ""
+    duration = duration or self.Settings.NotificationDuration
+    type = type or "Info" -- Info, Success, Warning, Error
     
-    local notificationId = notificationCounter
-    notificationCounter = notificationCounter + 1
+    -- Limit notifications
+    if #self.Notifications >= self.Settings.MaxNotifications then
+        local oldest = table.remove(self.Notifications, 1)
+        if oldest and oldest.Frame then
+            oldest.Frame:Destroy()
+        end
+    end
     
-    local frame = Instance.new("Frame")
-    frame.Name = "Notification" .. notificationId
-    frame.Size = UDim2.new(1, -10, 0, 60)
-    frame.Position = UDim2.new(0, 5, 1, -10)
-    frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-    frame.BorderSizePixel = 0
-    frame.Parent = NotificationFrame
+    local notification = {}
+    local id = GenerateUID()
     
-    -- Position notifications properly
-    local notificationCount = #NotificationFrame:GetChildren()
-    frame.Position = UDim2.new(0, 5, 1, -10 - (notificationCount * 70))
+    -- Color based on type
+    local typeColors = {
+        Info = self.Theme.PrimaryColor,
+        Success = self.Theme.Success,
+        Warning = self.Theme.Warning,
+        Error = self.Theme.Error
+    }
+    local accentColor = typeColors[type] or self.Theme.PrimaryColor
     
-    local titleText = Instance.new("TextLabel")
-    titleText.Size = UDim2.new(1, -10, 0, 20)
-    titleText.Position = UDim2.new(0, 5, 0, 5)
-    titleText.BackgroundTransparency = 1
-    titleText.Text = "[" .. type .. "] " .. title
-    titleText.TextColor3 = Color3.new(1, 1, 1)
-    titleText.TextSize = 14
-    titleText.TextXAlignment = Enum.TextXAlignment.Left
-    titleText.Font = Enum.Font.SourceSansBold
-    titleText.Parent = frame
+    -- Create notification frame
+    local frame = Create("Frame", {
+        Name = id,
+        Parent = self.NotificationContainer,
+        BackgroundColor3 = self.Theme.Secondary,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 60),
+        Position = UDim2.new(0, 0, 0, -70),
+        ClipsDescendants = true
+    })
     
-    local messageText = Instance.new("TextLabel")
-    messageText.Size = UDim2.new(1, -10, 0, 20)
-    messageText.Position = UDim2.new(0, 5, 0, 25)
-    messageText.BackgroundTransparency = 1
-    messageText.Text = message
-    messageText.TextColor3 = Color3.new(0.8, 0.8, 0.8)
-    messageText.TextSize = 12
-    messageText.TextXAlignment = Enum.TextXAlignment.Left
-    messageText.Font = Enum.Font.SourceSans
-    messageText.Parent = frame
+    -- Accent line
+    local accent = Create("Frame", {
+        Name = "Accent",
+        Parent = frame,
+        BackgroundColor3 = accentColor,
+        BorderSizePixel = 0,
+        Size = UDim2.new(0, 3, 1, 0)
+    })
+    
+    -- Title
+    local titleLabel = Create("TextLabel", {
+        Name = "Title",
+        Parent = frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 5),
+        Size = UDim2.new(1, -20, 0, 20),
+        Font = Enum.Font.SourceSansSemibold,
+        Text = title,
+        TextColor3 = self.Theme.Text,
+        TextSize = 16,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    
+    -- Message
+    local messageLabel = Create("TextLabel", {
+        Name = "Message",
+        Parent = frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 25),
+        Size = UDim2.new(1, -20, 0, 30),
+        Font = Enum.Font.SourceSans,
+        Text = message,
+        TextColor3 = self.Theme.TextDimmed,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left,
+        TextWrapped = true
+    })
+    
+    -- Corner
+    local corner = Create("UICorner", {
+        Parent = frame,
+        CornerRadius = UDim.new(0, 6)
+    })
     
     -- Animate in
-    frame.Position = UDim2.new(0, 5, 1, 10)
-    tween(frame, {Position = UDim2.new(0, 5, 1, -10 - (notificationCount * 70))}, 0.3, "Quad", "Out")
+    if self.Settings.AnimationEnabled then
+        frame.Position = UDim2.new(1, 10, 0, -70)
+        Tween(frame, {Position = UDim2.new(0, 0, 0, (#self.Notifications * 70))}, 0.3)
+    end
     
-    -- Auto-remove after duration
-    delay(duration, function()
-        if frame and frame.Parent then
-            tween(frame, {Position = UDim2.new(0, 5, 1, 10)}, 0.3, "Quad", "In")
-            wait(0.3)
-            if frame and frame.Parent then
-                frame:Destroy()
-            end
-        end
+    -- Store notification
+    notification.Frame = frame
+    notification.StartTime = tick()
+    notification.Duration = duration
+    table.insert(self.Notifications, notification)
+    
+    -- Auto remove
+    task.spawn(function()
+        task.wait(duration)
+        self:RemoveNotification(notification)
     end)
     
-    table.insert(notifications, {
-        Id = notificationId,
-        Frame = frame
-    })
+    return notification
 end
 
--- ESP Preview System
-function Library:CreatePreview()
-    local preview = {}
+function Library:RemoveNotification(notification)
+    local index = table.find(self.Notifications, notification)
+    if not index then return end
     
-    -- Preview Frame
-    local previewFrame = Instance.new("Frame")
-    previewFrame.Name = "Preview"
-    previewFrame.Size = UDim2.new(0, 200, 0, 300)
-    previewFrame.Position = UDim2.new(1, -210, 0.5, -150)
-    previewFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
-    previewFrame.BorderSizePixel = 0
-    previewFrame.Parent = ScreenGui
+    table.remove(self.Notifications, index)
     
-    -- Preview Top Bar
-    local previewTopBar = Instance.new("Frame")
-    previewTopBar.Size = UDim2.new(1, 0, 0, 30)
-    previewTopBar.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
-    previewTopBar.BorderSizePixel = 0
-    previewTopBar.Parent = previewFrame
+    if notification.Frame then
+        if self.Settings.AnimationEnabled then
+            Tween(notification.Frame, {Position = UDim2.new(1, 10, 0, notification.Frame.Position.Y.Offset)}, 0.3)
+            task.wait(0.3)
+        end
+        notification.Frame:Destroy()
+    end
     
-    local previewTitle = Instance.new("TextLabel")
-    previewTitle.Size = UDim2.new(1, 0, 1, 0)
-    previewTitle.BackgroundTransparency = 1
-    previewTitle.Text = "ESP Preview"
-    previewTitle.TextColor3 = Color3.new(1, 1, 1)
-    previewTitle.TextSize = 14
-    previewTitle.Font = Enum.Font.SourceSansSemibold
-    previewTitle.Parent = previewTopBar
+    -- Reposition remaining notifications
+    for i, notif in ipairs(self.Notifications) do
+        if notif.Frame and self.Settings.AnimationEnabled then
+            Tween(notif.Frame, {Position = UDim2.new(0, 0, 0, (i - 1) * 70)}, 0.2)
+        end
+    end
+end
+
+-- Window Class
+function Library:CreateWindow(options)
+    options = options or {}
+    local window = {
+        Name = options.Name or "Window",
+        Visible = options.Visible ~= false,
+        Position = options.Position or UDim2.new(0.3, 0, 0.2, 0),
+        Size = options.Size or UDim2.new(0, 500, 0, 400),
+        Tabs = {},
+        CurrentTab = nil,
+        Draggable = options.Draggable ~= false
+    }
     
-    -- Viewport Frame
-    local viewport = Instance.new("ViewportFrame")
-    viewport.Size = UDim2.new(1, 0, 1, -30)
-    viewport.Position = UDim2.new(0, 0, 0, 30)
-    viewport.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
-    viewport.BorderSizePixel = 0
-    viewport.Parent = previewFrame
+    -- Create window frame
+    window.Frame = Create("Frame", {
+        Name = "Window_" .. GenerateUID(),
+        Parent = self.MainContainer,
+        BackgroundColor3 = self.Theme.Background,
+        BorderSizePixel = 0,
+        Size = window.Size,
+        Position = window.Position,
+        ClipsDescendants = true,
+        Visible = window.Visible
+    })
     
-    -- Camera
-    local camera = Instance.new("Camera")
-    camera.FieldOfView = 70
-    camera.Parent = viewport
+    -- Corner
+    window.Corner = Create("UICorner", {
+        Parent = window.Frame,
+        CornerRadius = UDim.new(0, 8)
+    })
     
-    viewport.CurrentCamera = camera
+    -- Top bar
+    window.TopBar = Create("Frame", {
+        Name = "TopBar",
+        Parent = window.Frame,
+        BackgroundColor3 = self.Theme.Secondary,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 35)
+    })
     
-    -- Character Model (if available)
-    local characterModel = nil
-    local player = Players.LocalPlayer
+    -- Title
+    window.Title = Create("TextLabel", {
+        Name = "Title",
+        Parent = window.TopBar,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 0),
+        Size = UDim2.new(1, -40, 1, 0),
+        Font = Enum.Font.SourceSansSemibold,
+        Text = window.Name,
+        TextColor3 = self.Theme.Text,
+        TextSize = 16,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
     
-    if player.Character then
-        characterModel = player.Character:Clone()
-        characterModel.Parent = viewport
-        camera.CFrame = CFrame.new(characterModel.HumanoidRootPart.Position + Vector3.new(0, 0, 5), characterModel.HumanoidRootPart.Position)
-    else
-        player.CharacterAdded:Connect(function(character)
-            characterModel = character:Clone()
-            characterModel.Parent = viewport
-            camera.CFrame = CFrame.new(characterModel.HumanoidRootPart.Position + Vector3.new(0, 0, 5), characterModel.HumanoidRootPart.Position)
+    -- Close button
+    window.CloseButton = Create("TextButton", {
+        Name = "CloseButton",
+        Parent = window.TopBar,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(1, -30, 0, 0),
+        Size = UDim2.new(0, 30, 1, 0),
+        Font = Enum.Font.SourceSans,
+        Text = "×",
+        TextColor3 = self.Theme.Text,
+        TextSize = 24
+    })
+    
+    -- Tab container
+    window.TabContainer = Create("Frame", {
+        Name = "TabContainer",
+        Parent = window.Frame,
+        BackgroundColor3 = self.Theme.Secondary,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 30),
+        Position = UDim2.new(0, 0, 0, 35)
+    })
+    
+    -- Content container
+    window.ContentContainer = Create("Frame", {
+        Name = "ContentContainer",
+        Parent = window.Frame,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, -10, 1, -75),
+        Position = UDim2.new(0, 5, 0, 70),
+        ClipsDescendants = true
+    })
+    
+    -- Drag functionality
+    if window.Draggable then
+        local dragging = false
+        local dragStart = Vector2.new()
+        local startPos = UDim2.new()
+        
+        window.TopBar.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                dragging = true
+                dragStart = input.Position
+                startPos = window.Frame.Position
+                input.Changed:Connect(function()
+                    if input.UserInputState == Enum.UserInputState.End then
+                        dragging = false
+                    end
+                end)
+            end
+        end)
+        
+        UserInputService.InputChanged:Connect(function(input)
+            if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+                local delta = input.Position - dragStart
+                window.Frame.Position = UDim2.new(
+                    startPos.X.Scale,
+                    startPos.X.Offset + delta.X,
+                    startPos.Y.Scale,
+                    startPos.Y.Offset + delta.Y
+                )
+            end
         end)
     end
     
-    -- Preview ESP Elements would be added here
-    -- This is where you would visualize ESP elements on the character model
+    -- Close button
+    window.CloseButton.MouseButton1Click:Connect(function()
+        window:SetVisible(false)
+    end)
     
-    function preview:Update()
-        -- Update preview based on current ESP settings
-        -- This would read from getgenv() values and update the preview
+    -- Methods
+    function window:SetVisible(visible)
+        self.Visible = visible
+        if self.Settings.AnimationEnabled then
+            if visible then
+                self.Frame.Visible = true
+                Tween(self.Frame, {BackgroundTransparency = 0}, 0.2)
+            else
+                Tween(self.Frame, {BackgroundTransparency = 1}, 0.2)
+                task.wait(0.2)
+                self.Frame.Visible = false
+            end
+        else
+            self.Frame.Visible = visible
+        end
     end
     
-    return preview
+    function window:Tab(name)
+        local tab = {
+            Name = name,
+            Window = self,
+            Elements = {}
+        }
+        
+        -- Tab button
+        tab.Button = Create("TextButton", {
+            Name = "Tab_" .. name,
+            Parent = self.TabContainer,
+            BackgroundTransparency = 1,
+            Size = UDim2.new(0, 80, 1, 0),
+            Position = UDim2.new(0, (#self.Tabs * 80), 0, 0),
+            Font = Enum.Font.SourceSans,
+            Text = name,
+            TextColor3 = self.Library.Theme.TextDimmed,
+            TextSize = 14
+        })
+        
+        -- Content frame
+        tab.Content = Create("Frame", {
+            Name = "Content_" .. name,
+            Parent = self.ContentContainer,
+            BackgroundTransparency = 1,
+            Size = UDim2.new(1, 0, 1, 0),
+            Visible = false
+        })
+        
+        -- Layout
+        tab.Layout = Create("UIListLayout", {
+            Parent = tab.Content,
+            SortOrder = Enum.SortOrder.LayoutOrder,
+            Padding = UDim.new(0, 5)
+        })
+        
+        -- Tab click
+        tab.Button.MouseButton1Click:Connect(function()
+            self:SetTab(tab)
+        end)
+        
+        -- Add tab methods (simplified parameter style)
+        function tab:Label(text)
+            return self.Library:AddLabel(self, text)
+        end
+        
+        function tab:Button(label, callback)
+            return self.Library:AddButton(self, {Label = label, Callback = callback})
+        end
+        
+        function tab:Toggle(label, default, callback)
+            return self.Library:AddToggle(self, {Label = label, Default = default, Callback = callback})
+        end
+        
+        function tab:Slider(label, min, max, default, callback)
+            return self.Library:AddSlider(self, {Label = label, Min = min, Max = max, Default = default, Callback = callback})
+        end
+        
+        function tab:Dropdown(label, options, default, callback)
+            return self.Library:AddDropdown(self, {Label = label, Options = options, Default = default, Callback = callback})
+        end
+        
+        function tab:ColorPicker(label, default, callback)
+            return self.Library:AddColorPicker(self, {Label = label, Default = default, Callback = callback})
+        end
+        
+        function tab:Seperator()
+            return self.Library:AddSeperator(self)
+        end
+        
+        -- Set library reference
+        tab.Library = self.Library
+        
+        table.insert(self.Tabs, tab)
+        
+        -- Auto select first tab
+        if not self.CurrentTab then
+            self:SetTab(tab)
+        end
+        
+        return tab
+    end
+    
+    function window:SetTab(tab)
+        if self.CurrentTab == tab then return end
+        
+        -- Hide current tab
+        if self.CurrentTab then
+            self.CurrentTab.Content.Visible = false
+            self.CurrentTab.Button.TextColor3 = self.Library.Theme.TextDimmed
+        end
+        
+        -- Show new tab
+        self.CurrentTab = tab
+        if tab then
+            tab.Content.Visible = true
+            tab.Button.TextColor3 = self.Library.Theme.PrimaryColor
+        end
+    end
+    
+    -- Set library reference
+    window.Library = self
+    
+    table.insert(self.Windows, window)
+    return window
 end
 
--- Initialize
-Library:Notify("BSMT", "UI loaded successfully", 5)
+-- Toggle Element (simplified parameter style)
+function Library:AddToggle(tab, options)
+    options = options or {}
+    local toggle = {
+        Label = options.Label or options[1] or "Toggle",
+        Default = options.Default or options[2] or false,
+        Callback = options.Callback or options[3] or function() end
+    }
+    
+    -- Create frame
+    toggle.Frame = Create("Frame", {
+        Name = "Toggle_" .. GenerateUID(),
+        Parent = tab.Content,
+        BackgroundColor3 = self.Theme.Secondary,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 40),
+        LayoutOrder = #tab.Elements
+    })
+    
+    local corner = Create("UICorner", {
+        Parent = toggle.Frame,
+        CornerRadius = UDim.new(0, 6)
+    })
+    
+    -- Label
+    toggle.LabelObj = Create("TextLabel", {
+        Name = "Label",
+        Parent = toggle.Frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 5),
+        Size = UDim2.new(1, -60, 0, 20),
+        Font = Enum.Font.SourceSans,
+        Text = toggle.Label,
+        TextColor3 = self.Theme.Text,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    
+    -- Toggle button
+    toggle.Button = Create("TextButton", {
+        Name = "Button",
+        Parent = toggle.Frame,
+        BackgroundColor3 = self.Theme.Accent,
+        BorderSizePixel = 0,
+        Position = UDim2.new(1, -45, 0.5, -10),
+        Size = UDim2.new(0, 40, 0, 20),
+        AutoButtonColor = false
+    })
+    
+    local buttonCorner = Create("UICorner", {
+        Parent = toggle.Button,
+        CornerRadius = UDim.new(0, 10)
+    })
+    
+    -- Toggle indicator
+    toggle.Indicator = Create("Frame", {
+        Name = "Indicator",
+        Parent = toggle.Button,
+        BackgroundColor3 = self.Theme.TextDimmed,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 2, 0.5, -6),
+        Size = UDim2.new(0, 12, 0, 12)
+    })
+    
+    local indicatorCorner = Create("UICorner", {
+        Parent = toggle.Indicator,
+        CornerRadius = UDim.new(0, 6)
+    })
+    
+    -- State
+    toggle.State = toggle.Default
+    
+    -- Update visual
+    function toggle:SetState(state)
+        self.State = state
+        local targetColor = state and self.Library.Theme.PrimaryColor or self.Library.Theme.TextDimmed
+        local targetPos = state and UDim2.new(1, -14, 0.5, -6) or UDim2.new(0, 2, 0.5, -6)
+        
+        if self.Library.Settings.AnimationEnabled then
+            Tween(self.Indicator, {BackgroundColor3 = targetColor}, 0.15)
+            Tween(self.Indicator, {Position = targetPos}, 0.15)
+        else
+            self.Indicator.BackgroundColor3 = targetColor
+            self.Indicator.Position = targetPos
+        end
+        
+        -- Fire callback
+        SafeCallback(self.Callback, self.State)
+    end
+    
+    -- Click handler
+    toggle.Button.MouseButton1Click:Connect(function()
+        toggle:SetState(not toggle.State)
+    end)
+    
+    -- Set initial state
+    toggle:SetState(toggle.Default)
+    
+    table.insert(tab.Elements, toggle)
+    return toggle
+end
+
+-- Slider Element (simplified parameter style)
+function Library:AddSlider(tab, options)
+    options = options or {}
+    local slider = {
+        Label = options.Label or options[1] or "Slider",
+        Min = options.Min or options[2] or 0,
+        Max = options.Max or options[3] or 100,
+        Default = options.Default or options[4] or 50,
+        Callback = options.Callback or options[5] or function() end,
+        Suffix = options.Suffix or "",
+        Decimals = options.Decimals or 0
+    }
+    
+    -- Create frame
+    slider.Frame = Create("Frame", {
+        Name = "Slider_" .. GenerateUID(),
+        Parent = tab.Content,
+        BackgroundColor3 = self.Theme.Secondary,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 50),
+        LayoutOrder = #tab.Elements
+    })
+    
+    local corner = Create("UICorner", {
+        Parent = slider.Frame,
+        CornerRadius = UDim.new(0, 6)
+    })
+    
+    -- Label
+    slider.LabelObj = Create("TextLabel", {
+        Name = "Label",
+        Parent = slider.Frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 5),
+        Size = UDim2.new(0.7, 0, 0, 20),
+        Font = Enum.Font.SourceSans,
+        Text = slider.Label,
+        TextColor3 = self.Theme.Text,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    
+    -- Value label
+    slider.ValueLabel = Create("TextLabel", {
+        Name = "Value",
+        Parent = slider.Frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0.7, 0, 0, 5),
+        Size = UDim2.new(0.3, -10, 0, 20),
+        Font = Enum.Font.SourceSans,
+        Text = tostring(slider.Default) .. slider.Suffix,
+        TextColor3 = self.Theme.PrimaryColor,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Right
+    })
+    
+    -- Slider track
+    slider.Track = Create("Frame", {
+        Name = "Track",
+        Parent = slider.Frame,
+        BackgroundColor3 = self.Theme.Accent,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 10, 1, -20),
+        Size = UDim2.new(1, -20, 0, 6)
+    })
+    
+    local trackCorner = Create("UICorner", {
+        Parent = slider.Track,
+        CornerRadius = UDim.new(0, 3)
+    })
+    
+    -- Fill
+    slider.Fill = Create("Frame", {
+        Name = "Fill",
+        Parent = slider.Track,
+        BackgroundColor3 = self.Theme.PrimaryColor,
+        BorderSizePixel = 0,
+        Size = UDim2.new((slider.Default - slider.Min) / (slider.Max - slider.Min), 0, 1, 0)
+    })
+    
+    local fillCorner = Create("UICorner", {
+        Parent = slider.Fill,
+        CornerRadius = UDim.new(0, 3)
+    })
+    
+    -- Handle
+    slider.Handle = Create("Frame", {
+        Name = "Handle",
+        Parent = slider.Track,
+        BackgroundColor3 = self.Theme.Text,
+        BorderSizePixel = 0,
+        Position = UDim2.new((slider.Default - slider.Min) / (slider.Max - slider.Min), -6, 0, -5),
+        Size = UDim2.new(0, 16, 0, 16)
+    })
+    
+    local handleCorner = Create("UICorner", {
+        Parent = slider.Handle,
+        CornerRadius = UDim.new(0, 8)
+    })
+    
+    -- State
+    slider.Value = slider.Default
+    
+    -- Update value
+    function slider:SetValue(value)
+        value = math.clamp(value, self.Min, self.Max)
+        if self.Decimals > 0 then
+            value = math.round(value * (10 ^ self.Decimals)) / (10 ^ self.Decimals)
+        else
+            value = math.round(value)
+        end
+        
+        self.Value = value
+        local percent = (value - self.Min) / (self.Max - self.Min)
+        
+        self.ValueLabel.Text = tostring(value) .. self.Suffix
+        
+        if self.Library.Settings.AnimationEnabled then
+            Tween(self.Fill, {Size = UDim2.new(percent, 0, 1, 0)}, 0.1)
+            Tween(self.Handle, {Position = UDim2.new(percent, -6, 0, -5)}, 0.1)
+        else
+            self.Fill.Size = UDim2.new(percent, 0, 1, 0)
+            self.Handle.Position = UDim2.new(percent, -6, 0, -5)
+        end
+        
+        SafeCallback(self.Callback, self.Value)
+    end
+    
+    -- Drag functionality
+    local dragging = false
+    
+    local function UpdateValueFromPosition(x)
+        local relX = x - slider.Track.AbsolutePosition.X
+        local percent = math.clamp(relX / slider.Track.AbsoluteSize.X, 0, 1)
+        local value = slider.Min + (percent * (slider.Max - slider.Min))
+        slider:SetValue(value)
+    end
+    
+    slider.Handle.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            dragging = true
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+    
+    slider.Track.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            UpdateValueFromPosition(input.Position.X)
+            dragging = true
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    dragging = false
+                end
+            end)
+        end
+    end)
+    
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+            UpdateValueFromPosition(input.Position.X)
+        end
+    end)
+    
+    table.insert(tab.Elements, slider)
+    return slider
+end
+
+-- Dropdown Element (simplified parameter style)
+function Library:AddDropdown(tab, options)
+    options = options or {}
+    local dropdown = {
+        Label = options.Label or options[1] or "Dropdown",
+        Options = options.Options or options[2] or {},
+        Default = options.Default or options[3] or nil,
+        Callback = options.Callback or options[4] or function() end
+    }
+    
+    -- Create frame
+    dropdown.Frame = Create("Frame", {
+        Name = "Dropdown_" .. GenerateUID(),
+        Parent = tab.Content,
+        BackgroundColor3 = self.Theme.Secondary,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 40),
+        LayoutOrder = #tab.Elements
+    })
+    
+    local corner = Create("UICorner", {
+        Parent = dropdown.Frame,
+        CornerRadius = UDim.new(0, 6)
+    })
+    
+    -- Label
+    dropdown.LabelObj = Create("TextLabel", {
+        Name = "Label",
+        Parent = dropdown.Frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 5),
+        Size = UDim2.new(0.7, 0, 0, 20),
+        Font = Enum.Font.SourceSans,
+        Text = dropdown.Label,
+        TextColor3 = self.Theme.Text,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    
+    -- Value label
+    dropdown.ValueLabel = Create("TextLabel", {
+        Name = "Value",
+        Parent = dropdown.Frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 22),
+        Size = UDim2.new(1, -20, 0, 15),
+        Font = Enum.Font.SourceSans,
+        Text = "Select option",
+        TextColor3 = self.Theme.TextDimmed,
+        TextSize = 12,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    
+    -- Dropdown button
+    dropdown.Button = Create("TextButton", {
+        Name = "Button",
+        Parent = dropdown.Frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(1, -30, 0, 0),
+        Size = UDim2.new(0, 30, 1, 0),
+        Font = Enum.Font.SourceSans,
+        Text = "▼",
+        TextColor3 = self.Theme.Text,
+        TextSize = 18
+    })
+    
+    -- Dropdown list
+    dropdown.List = Create("Frame", {
+        Name = "List",
+        Parent = dropdown.Frame,
+        BackgroundColor3 = self.Theme.Accent,
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 0, 1, 5),
+        Size = UDim2.new(1, 0, 0, 0),
+        Visible = false,
+        ClipsDescendants = true,
+        ZIndex = 10
+    })
+    
+    local listCorner = Create("UICorner", {
+        Parent = dropdown.List,
+        CornerRadius = UDim.new(0, 6)
+    })
+    
+    -- Layout
+    dropdown.Layout = Create("UIListLayout", {
+        Parent = dropdown.List,
+        SortOrder = Enum.SortOrder.LayoutOrder,
+        Padding = UDim.new(0, 2)
+    })
+    
+    -- State
+    dropdown.Open = false
+    dropdown.Selected = nil
+    
+    -- Update list size
+    function dropdown:UpdateListSize()
+        local count = #self.Options
+        local height = count * 25 + (count > 0 and 4 or 0)
+        
+        if self.Library.Settings.AnimationEnabled then
+            if self.Open then
+                Tween(self.List, {Size = UDim2.new(1, 0, 0, height)}, 0.2)
+            else
+                Tween(self.List, {Size = UDim2.new(1, 0, 0, 0)}, 0.2)
+            end
+        else
+            self.List.Size = UDim2.new(1, 0, 0, self.Open and height or 0)
+        end
+    end
+    
+    -- Set options
+    function dropdown:SetOptions(options)
+        self.Options = options
+        
+        -- Clear existing
+        for _, child in ipairs(self.List:GetChildren()) do
+            if child:IsA("TextButton") then
+                child:Destroy()
+            end
+        end
+        
+        -- Create option buttons
+        for i, option in ipairs(options) do
+            local button = Create("TextButton", {
+                Name = "Option_" .. i,
+                Parent = self.List,
+                BackgroundTransparency = 1,
+                Size = UDim2.new(1, 0, 0, 23),
+                Font = Enum.Font.SourceSans,
+                Text = option,
+                TextColor3 = self.Library.Theme.Text,
+                TextSize = 13,
+                LayoutOrder = i,
+                ZIndex = 11
+            })
+            
+            button.MouseButton1Click:Connect(function()
+                self:SelectOption(option)
+            end)
+        end
+        
+        self:UpdateListSize()
+    end
+    
+    -- Select option
+    function dropdown:SelectOption(option)
+        self.Selected = option
+        self.ValueLabel.Text = option
+        self:SetOpen(false)
+        SafeCallback(self.Callback, option)
+    end
+    
+    -- Toggle dropdown
+    function dropdown:SetOpen(open)
+        self.Open = open
+        self.List.Visible = open
+        self:UpdateListSize()
+        self.Button.Text = open and "▲" or "▼"
+    end
+    
+    -- Click handlers
+    dropdown.Button.MouseButton1Click:Connect(function()
+        dropdown:SetOpen(not dropdown.Open)
+    end)
+    
+    -- Set initial options
+    dropdown:SetOptions(dropdown.Options)
+    
+    -- Set default if provided
+    if dropdown.Default then
+        dropdown:SelectOption(dropdown.Default)
+    end
+    
+    table.insert(tab.Elements, dropdown)
+    return dropdown
+end
+
+-- Color Picker Element (simplified parameter style)
+function Library:AddColorPicker(tab, options)
+    options = options or {}
+    local colorPicker = {
+        Label = options.Label or options[1] or "Color",
+        Default = options.Default or options[2] or Color3.fromRGB(255, 255, 255),
+        Callback = options.Callback or options[3] or function() end
+    }
+    
+    -- Create frame
+    colorPicker.Frame = Create("Frame", {
+        Name = "ColorPicker_" .. GenerateUID(),
+        Parent = tab.Content,
+        BackgroundColor3 = self.Theme.Secondary,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 40),
+        LayoutOrder = #tab.Elements
+    })
+    
+    local corner = Create("UICorner", {
+        Parent = colorPicker.Frame,
+        CornerRadius = UDim.new(0, 6)
+    })
+    
+    -- Label
+    colorPicker.LabelObj = Create("TextLabel", {
+        Name = "Label",
+        Parent = colorPicker.Frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(0, 10, 0, 5),
+        Size = UDim2.new(0.7, 0, 0, 20),
+        Font = Enum.Font.SourceSans,
+        Text = colorPicker.Label,
+        TextColor3 = self.Theme.Text,
+        TextSize = 14,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    
+    -- Color preview
+    colorPicker.Preview = Create("Frame", {
+        Name = "Preview",
+        Parent = colorPicker.Frame,
+        BackgroundColor3 = colorPicker.Default,
+        BorderSizePixel = 0,
+        Position = UDim2.new(1, -45, 0.5, -12),
+        Size = UDim2.new(0, 35, 0, 24)
+    })
+    
+    local previewCorner = Create("UICorner", {
+        Parent = colorPicker.Preview,
+        CornerRadius = UDim.new(0, 4)
+    })
+    
+    -- Color picker button
+    colorPicker.Button = Create("TextButton", {
+        Name = "Button",
+        Parent = colorPicker.Frame,
+        BackgroundTransparency = 1,
+        Position = UDim2.new(1, -45, 0, 0),
+        Size = UDim2.new(0, 35, 1, 0),
+        Font = Enum.Font.SourceSans,
+        Text = "",
+        TextColor3 = self.Theme.Text,
+        TextSize = 14
+    })
+    
+    -- Color picker window
+    colorPicker.Window = Create("Frame", {
+        Name = "PickerWindow",
+        Parent = colorPicker.Frame,
+        BackgroundColor3 = self.Theme.Accent,
+        BorderSizePixel = 0,
+        Position = UDim2.new(1, 10, 0, 0),
+        Size = UDim2.new(0, 200, 0, 200),
+        Visible = false,
+        ZIndex = 20
+    })
+    
+    local windowCorner = Create("UICorner", {
+        Parent = colorPicker.Window,
+        CornerRadius = UDim.new(0, 8)
+    })
+    
+    -- Color wheel placeholder (simplified to a color slider for now)
+    colorPicker.Slider = Create("Frame", {
+        Name = "Slider",
+        Parent = colorPicker.Window,
+        BackgroundColor3 = Color3.fromRGB(255, 0, 0),
+        BorderSizePixel = 0,
+        Position = UDim2.new(0, 10, 0, 10),
+        Size = UDim2.new(1, -20, 0, 20),
+        ZIndex = 21
+    })
+    
+    -- Gradient for slider
+    local gradient = Create("UIGradient", {
+        Parent = colorPicker.Slider,
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 0, 0)),
+            ColorSequenceKeypoint.new(0.17, Color3.fromRGB(255, 255, 0)),
+            ColorSequenceKeypoint.new(0.33, Color3.fromRGB(0, 255, 0)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 255, 255)),
+            ColorSequenceKeypoint.new(0.67, Color3.fromRGB(0, 0, 255)),
+            ColorSequenceKeypoint.new(0.83, Color3.fromRGB(255, 0, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 0, 0))
+        })
+    })
+    
+    -- State
+    colorPicker.Color = colorPicker.Default
+    colorPicker.Open = false
+    
+    -- Update color
+    function colorPicker:SetColor(color)
+        self.Color = color
+        self.Preview.BackgroundColor3 = color
+        SafeCallback(self.Callback, self.Color)
+    end
+    
+    -- Toggle picker
+    function colorPicker:SetOpen(open)
+        self.Open = open
+        self.Window.Visible = open
+    end
+    
+    -- Click handlers
+    colorPicker.Button.MouseButton1Click:Connect(function()
+        colorPicker:SetOpen(not colorPicker.Open)
+    end)
+    
+    colorPicker.Slider.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 then
+            local function UpdateColor(x)
+                local relX = x - colorPicker.Slider.AbsolutePosition.X
+                local percent = math.clamp(relX / colorPicker.Slider.AbsoluteSize.X, 0, 1)
+                -- Simple hue calculation
+                local hue = percent
+                local color = Color3.fromHSV(hue, 1, 1)
+                colorPicker:SetColor(color)
+            end
+            
+            UpdateColor(input.Position.X)
+            
+            local conn
+            conn = UserInputService.InputChanged:Connect(function(input2)
+                if input2.UserInputType == Enum.UserInputType.MouseMovement then
+                    UpdateColor(input2.Position.X)
+                end
+            end)
+            
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then
+                    conn:Disconnect()
+                end
+            end)
+        end
+    end)
+    
+    table.insert(tab.Elements, colorPicker)
+    return colorPicker
+end
+
+-- Button Element (simplified parameter style)
+function Library:AddButton(tab, options)
+    options = options or {}
+    local button = {
+        Label = options.Label or options[1] or "Button",
+        Callback = options.Callback or options[2] or function() end,
+        Style = options.Style or "Default"
+    }
+    
+    -- Create frame
+    button.Frame = Create("TextButton", {
+        Name = "Button_" .. GenerateUID(),
+        Parent = tab.Content,
+        BackgroundColor3 = self.Theme.Accent,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 35),
+        LayoutOrder = #tab.Elements,
+        AutoButtonColor = false,
+        Font = Enum.Font.SourceSans,
+        Text = button.Label,
+        TextColor3 = self.Theme.Text,
+        TextSize = 14
+    })
+    
+    local corner = Create("UICorner", {
+        Parent = button.Frame,
+        CornerRadius = UDim.new(0, 6)
+    })
+    
+    -- Style colors
+    local styleColors = {
+        Default = self.Theme.Accent,
+        Primary = self.Theme.PrimaryColor,
+        Danger = self.Theme.Error
+    }
+    
+    button.Frame.BackgroundColor3 = styleColors[button.Style] or styleColors.Default
+    
+    -- Hover effects
+    button.Frame.MouseEnter:Connect(function()
+        if self.Settings.AnimationEnabled then
+            Tween(button.Frame, {BackgroundColor3 = self.Theme.Hover}, 0.15)
+        end
+    end)
+    
+    button.Frame.MouseLeave:Connect(function()
+        if self.Settings.AnimationEnabled then
+            Tween(button.Frame, {BackgroundColor3 = styleColors[button.Style] or styleColors.Default}, 0.15)
+        end
+    end)
+    
+    button.Frame.MouseButton1Down:Connect(function()
+        if self.Settings.AnimationEnabled then
+            Tween(button.Frame, {BackgroundColor3 = self.Theme.Pressed}, 0.1)
+        end
+    end)
+    
+    button.Frame.MouseButton1Up:Connect(function()
+        if self.Settings.AnimationEnabled then
+            Tween(button.Frame, {BackgroundColor3 = self.Theme.Hover}, 0.1)
+        end
+    end)
+    
+    -- Click handler
+    button.Frame.MouseButton1Click:Connect(function()
+        SafeCallback(button.Callback)
+    end)
+    
+    table.insert(tab.Elements, button)
+    return button
+end
+
+-- Label Element
+function Library:AddLabel(tab, text)
+    local label = {
+        Text = text or "Label"
+    }
+    
+    -- Create frame
+    label.Frame = Create("TextLabel", {
+        Name = "Label_" .. GenerateUID(),
+        Parent = tab.Content,
+        BackgroundTransparency = 1,
+        Size = UDim2.new(1, 0, 0, 20),
+        LayoutOrder = #tab.Elements,
+        Font = Enum.Font.SourceSans,
+        Text = label.Text,
+        TextColor3 = self.Theme.TextDimmed,
+        TextSize = 13,
+        TextXAlignment = Enum.TextXAlignment.Left
+    })
+    
+    table.insert(tab.Elements, label)
+    return label
+end
+
+-- Seperator Element
+function Library:AddSeperator(tab)
+    local seperator = {}
+    
+    -- Create frame
+    seperator.Frame = Create("Frame", {
+        Name = "Seperator_" .. GenerateUID(),
+        Parent = tab.Content,
+        BackgroundColor3 = self.Theme.Border,
+        BorderSizePixel = 0,
+        Size = UDim2.new(1, 0, 0, 1),
+        LayoutOrder = #tab.Elements
+    })
+    
+    table.insert(tab.Elements, seperator)
+    return seperator
+end
+
+-- Initialize on require
+Library:Init()
 
 return Library
