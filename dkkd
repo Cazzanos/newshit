@@ -1,0 +1,673 @@
+local Library = {}
+
+-- Services
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+
+-- UI Setup
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "UILibrary"
+ScreenGui.Parent = game.CoreGui
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+-- Main Container
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 400, 0, 300)
+MainFrame.Position = UDim2.new(0.5, -200, 0.5, -150)
+MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+MainFrame.BorderSizePixel = 0
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = ScreenGui
+
+-- Top Bar
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Size = UDim2.new(1, 0, 0, 30)
+TopBar.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Name = "Title"
+Title.Size = UDim2.new(1, -30, 1, 0)
+Title.BackgroundTransparency = 1
+Title.Text = "BSMT UI Library"
+Title.TextColor3 = Color3.new(1, 1, 1)
+Title.TextSize = 14
+Title.Font = Enum.Font.SourceSansSemibold
+Title.Parent = TopBar
+
+-- Close Button
+local CloseButton = Instance.new("TextButton")
+CloseButton.Name = "CloseButton"
+CloseButton.Size = UDim2.new(0, 30, 1, 0)
+CloseButton.Position = UDim2.new(1, -30, 0, 0)
+CloseButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+CloseButton.Text = "X"
+CloseButton.TextColor3 = Color3.new(1, 1, 1)
+CloseButton.TextSize = 14
+CloseButton.Font = Enum.Font.SourceSansBold
+CloseButton.BorderSizePixel = 0
+CloseButton.Parent = TopBar
+
+CloseButton.MouseButton1Click:Connect(function()
+    MainFrame.Visible = not MainFrame.Visible
+end)
+
+-- Tab Container
+local TabContainer = Instance.new("Frame")
+TabContainer.Name = "TabContainer"
+TabContainer.Size = UDim2.new(1, 0, 1, -30)
+TabContainer.Position = UDim2.new(0, 0, 0, 30)
+TabContainer.BackgroundTransparency = 1
+TabContainer.Parent = MainFrame
+
+-- Tab Buttons
+local TabButtons = Instance.new("Frame")
+TabButtons.Name = "TabButtons"
+TabButtons.Size = UDim2.new(1, 0, 0, 30)
+TabButtons.BackgroundTransparency = 1
+TabButtons.Parent = TabContainer
+
+-- Tab Content
+local TabContent = Instance.new("Frame")
+TabContent.Name = "TabContent"
+TabContent.Size = UDim2.new(1, 0, 1, -30)
+TabContent.Position = UDim2.new(0, 0, 0, 30)
+TabContent.BackgroundTransparency = 1
+TabContent.Parent = TabContainer
+
+-- Notification System
+local NotificationFrame = Instance.new("Frame")
+NotificationFrame.Name = "Notifications"
+NotificationFrame.Size = UDim2.new(0, 300, 1, 0)
+NotificationFrame.Position = UDim2.new(1, -310, 0, 0)
+NotificationFrame.BackgroundTransparency = 1
+NotificationFrame.Parent = ScreenGui
+
+-- Internal Variables
+local tabs = {}
+local currentTab = nil
+local notifications = {}
+local notificationCounter = 0
+
+-- Utility Functions
+local function tween(instance, properties, duration, style, direction)
+    local tweenInfo = TweenInfo.new(duration, Enum.EasingStyle[style or "Quad"], Enum.EasingDirection[direction or "Out"])
+    local tween = TweenService:Create(instance, tweenInfo, properties)
+    tween:Play()
+    return tween
+end
+
+local function createTextLabel(text, size, position, parent)
+    local label = Instance.new("TextLabel")
+    label.Size = size
+    label.Position = position
+    label.BackgroundTransparency = 1
+    label.Text = text
+    label.TextColor3 = Color3.new(1, 1, 1)
+    label.TextSize = 14
+    label.TextXAlignment = Enum.TextXAlignment.Left
+    label.Font = Enum.Font.SourceSans
+    label.Parent = parent
+    return label
+end
+
+-- Library Functions
+function Library:CreateTab(name)
+    local tab = {}
+    
+    -- Tab Button
+    local tabButton = Instance.new("TextButton")
+    tabButton.Name = name .. "Button"
+    tabButton.Size = UDim2.new(0, 100, 1, -10)
+    tabButton.Position = UDim2.new(0, #tabs * 110, 0, 5)
+    tabButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    tabButton.Text = name
+    tabButton.TextColor3 = Color3.new(1, 1, 1)
+    tabButton.TextSize = 14
+    tabButton.Font = Enum.Font.SourceSans
+    tabButton.BorderSizePixel = 0
+    tabButton.Parent = TabButtons
+    
+    -- Tab Frame
+    local tabFrame = Instance.new("ScrollingFrame")
+    tabFrame.Name = name
+    tabFrame.Size = UDim2.new(1, 0, 1, 0)
+    tabFrame.BackgroundTransparency = 1
+    tabFrame.ScrollBarThickness = 4
+    tabFrame.Visible = false
+    tabFrame.Parent = TabContent
+    
+    -- Element Container
+    local elementContainer = Instance.new("UIListLayout")
+    elementContainer.SortOrder = Enum.SortOrder.LayoutOrder
+    elementContainer.Padding = UDim.new(0, 5)
+    elementContainer.Parent = tabFrame
+    
+    -- Tab Selection
+    tabButton.MouseButton1Click:Connect(function()
+        for _, t in pairs(tabs) do
+            t.Frame.Visible = false
+            t.Button.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        end
+        tabFrame.Visible = true
+        tabButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        currentTab = tab
+    end)
+    
+    -- Add to tabs table
+    table.insert(tabs, {
+        Name = name,
+        Button = tabButton,
+        Frame = tabFrame
+    })
+    
+    -- Auto-select first tab
+    if #tabs == 1 then
+        tabFrame.Visible = true
+        tabButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+        currentTab = tab
+    end
+    
+    -- Toggle Element
+    function tab:Toggle(text, callback)
+        local toggle = {}
+        
+        local frame = Instance.new("Frame")
+        frame.Name = text .. "Toggle"
+        frame.Size = UDim2.new(1, -10, 0, 30)
+        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 35)
+        frame.BackgroundTransparency = 1
+        frame.Parent = tabFrame
+        
+        local label = createTextLabel(text, UDim2.new(0.7, 0, 1, 0), UDim2.new(0, 0, 0, 0), frame)
+        
+        local toggleFrame = Instance.new("Frame")
+        toggleFrame.Size = UDim2.new(0, 40, 0, 20)
+        toggleFrame.Position = UDim2.new(1, -45, 0, 5)
+        toggleFrame.BackgroundColor3 = Color3.fromRGB(100, 100, 100)
+        toggleFrame.BorderSizePixel = 0
+        toggleFrame.Parent = frame
+        
+        local toggleButton = Instance.new("Frame")
+        toggleButton.Size = UDim2.new(0, 16, 0, 16)
+        toggleButton.Position = UDim2.new(0, 2, 0, 2)
+        toggleButton.BackgroundColor3 = Color3.new(1, 1, 1)
+        toggleButton.BorderSizePixel = 0
+        toggleButton.Parent = toggleFrame
+        
+        local state = false
+        
+        local function updateToggle()
+            if state then
+                tween(toggleButton, {Position = UDim2.new(0, 22, 0, 2)}, 0.2, "Quad", "Out")
+                tween(toggleFrame, {BackgroundColor3 = Color3.fromRGB(50, 150, 50)}, 0.2, "Quad", "Out")
+            else
+                tween(toggleButton, {Position = UDim2.new(0, 2, 0, 2)}, 0.2, "Quad", "Out")
+                tween(toggleFrame, {BackgroundColor3 = Color3.fromRGB(100, 100, 100)}, 0.2, "Quad", "Out")
+            end
+        end
+        
+        frame.MouseButton1Click:Connect(function()
+            state = not state
+            updateToggle()
+            
+            local success, err = pcall(function()
+                if callback then
+                    callback(state)
+                end
+            end)
+            
+            if not success then
+                Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
+                warn("Callback error: " .. tostring(err))
+            end
+        end)
+        
+        function toggle:SetState(newState)
+            state = newState
+            updateToggle()
+        end
+        
+        return toggle
+    end
+    
+    -- Slider Element
+    function tab:Slider(text, min, max, default, callback)
+        local slider = {}
+        
+        local frame = Instance.new("Frame")
+        frame.Name = text .. "Slider"
+        frame.Size = UDim2.new(1, -10, 0, 50)
+        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 55)
+        frame.BackgroundTransparency = 1
+        frame.Parent = tabFrame
+        
+        local label = createTextLabel(text, UDim2.new(1, 0, 0, 20), UDim2.new(0, 0, 0, 0), frame)
+        local valueLabel = createTextLabel(default, UDim2.new(0, 50, 0, 20), UDim2.new(1, -50, 0, 0), frame)
+        
+        local sliderFrame = Instance.new("Frame")
+        sliderFrame.Size = UDim2.new(1, 0, 0, 10)
+        sliderFrame.Position = UDim2.new(0, 0, 0, 30)
+        sliderFrame.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        sliderFrame.BorderSizePixel = 0
+        sliderFrame.Parent = frame
+        
+        local sliderButton = Instance.new("Frame")
+        sliderButton.Size = UDim2.new(0, 10, 1, 0)
+        sliderButton.BackgroundColor3 = Color3.new(1, 1, 1)
+        sliderButton.BorderSizePixel = 0
+        sliderButton.Parent = sliderFrame
+        
+        local value = default or min
+        local dragging = false
+        
+        local function updateSlider()
+            local percent = (value - min) / (max - min)
+            sliderButton.Position = UDim2.new(percent, -5, 0, 0)
+            valueLabel.Text = math.floor(value)
+        end
+        
+        sliderFrame.MouseButton1Down:Connect(function()
+            dragging = true
+            local mousePos = UserInputService:GetMouseLocation()
+            local percent = math.clamp((mousePos.X - sliderFrame.AbsolutePosition.X) / sliderFrame.AbsoluteSize.X, 0, 1)
+            value = min + (max - min) * percent
+            
+            local success, err = pcall(function()
+                if callback then
+                    callback(value)
+                end
+            end)
+            
+            if not success then
+                Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
+                warn("Callback error: " .. tostring(err))
+            end
+            
+            updateSlider()
+        end)
+        
+        UserInputService.InputChanged:Connect(function(input)
+            if dragging and input.UserInputType == Enum.UserInputType.MouseMovement then
+                local mousePos = UserInputService:GetMouseLocation()
+                local percent = math.clamp((mousePos.X - sliderFrame.AbsolutePosition.X) / sliderFrame.AbsoluteSize.X, 0, 1)
+                value = min + (max - min) * percent
+                
+                local success, err = pcall(function()
+                    if callback then
+                        callback(value)
+                    end
+                end)
+                
+                if not success then
+                    Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
+                    warn("Callback error: " .. tostring(err))
+                end
+                
+                updateSlider()
+            end
+        end)
+        
+        UserInputService.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                dragging = false
+            end
+        end)
+        
+        updateSlider()
+        
+        function slider:SetValue(newValue)
+            value = math.clamp(newValue, min, max)
+            updateSlider()
+        end
+        
+        return slider
+    end
+    
+    -- Button Element
+    function tab:Button(text, callback)
+        local button = {}
+        
+        local frame = Instance.new("Frame")
+        frame.Name = text .. "Button"
+        frame.Size = UDim2.new(1, -10, 0, 30)
+        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 35)
+        frame.BackgroundTransparency = 1
+        frame.Parent = tabFrame
+        
+        local buttonFrame = Instance.new("TextButton")
+        buttonFrame.Size = UDim2.new(1, 0, 1, 0)
+        buttonFrame.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        buttonFrame.Text = text
+        buttonFrame.TextColor3 = Color3.new(1, 1, 1)
+        buttonFrame.TextSize = 14
+        buttonFrame.Font = Enum.Font.SourceSans
+        buttonFrame.BorderSizePixel = 0
+        buttonFrame.Parent = frame
+        
+        buttonFrame.MouseButton1Click:Connect(function()
+            local success, err = pcall(function()
+                if callback then
+                    callback()
+                end
+            end)
+            
+            if not success then
+                Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
+                warn("Callback error: " .. tostring(err))
+            end
+        end)
+        
+        return button
+    end
+    
+    -- Dropdown Element
+    function tab:Dropdown(text, options, callback)
+        local dropdown = {}
+        
+        local frame = Instance.new("Frame")
+        frame.Name = text .. "Dropdown"
+        frame.Size = UDim2.new(1, -10, 0, 30)
+        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 35)
+        frame.BackgroundTransparency = 1
+        frame.Parent = tabFrame
+        
+        local label = createTextLabel(text, UDim2.new(1, 0, 1, 0), UDim2.new(0, 0, 0, 0), frame)
+        
+        local dropdownFrame = Instance.new("Frame")
+        dropdownFrame.Size = UDim2.new(1, 0, 0, 30)
+        dropdownFrame.Position = UDim2.new(0, 0, 1, 5)
+        dropdownFrame.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+        dropdownFrame.BorderSizePixel = 0
+        dropdownFrame.Visible = false
+        dropdownFrame.Parent = frame
+        
+        local dropdownButton = Instance.new("TextButton")
+        dropdownButton.Size = UDim2.new(1, 0, 1, 0)
+        dropdownButton.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+        dropdownButton.Text = "Select Option"
+        dropdownButton.TextColor3 = Color3.new(1, 1, 1)
+        dropdownButton.TextSize = 14
+        dropdownButton.Font = Enum.Font.SourceSans
+        dropdownButton.BorderSizePixel = 0
+        dropdownButton.Parent = frame
+        
+        local optionList = Instance.new("ScrollingFrame")
+        optionList.Size = UDim2.new(1, 0, 0, 100)
+        optionList.Position = UDim2.new(0, 0, 1, 0)
+        optionList.BackgroundTransparency = 1
+        optionList.ScrollBarThickness = 4
+        optionList.Visible = false
+        optionList.Parent = dropdownFrame
+        
+        local optionLayout = Instance.new("UIListLayout")
+        optionLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        optionLayout.Padding = UDim.new(0, 2)
+        optionLayout.Parent = optionList
+        
+        local selectedValue = nil
+        
+        dropdownButton.MouseButton1Click:Connect(function()
+            optionList.Visible = not optionList.Visible
+            dropdownFrame.Visible = optionList.Visible
+        end)
+        
+        for _, option in ipairs(options) do
+            local optionButton = Instance.new("TextButton")
+            optionButton.Size = UDim2.new(1, 0, 0, 25)
+            optionButton.BackgroundColor3 = Color3.fromRGB(70, 70, 70)
+            optionButton.Text = option
+            optionButton.TextColor3 = Color3.new(1, 1, 1)
+            optionButton.TextSize = 14
+            optionButton.Font = Enum.Font.SourceSans
+            optionButton.BorderSizePixel = 0
+            optionButton.Parent = optionList
+            
+            optionButton.MouseButton1Click:Connect(function()
+                selectedValue = option
+                dropdownButton.Text = option
+                optionList.Visible = false
+                dropdownFrame.Visible = false
+                
+                local success, err = pcall(function()
+                    if callback then
+                        callback(option)
+                    end
+                end)
+                
+                if not success then
+                    Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
+                    warn("Callback error: " .. tostring(err))
+                end
+            end)
+        end
+        
+        function dropdown:SetValue(value)
+            if table.find(options, value) then
+                selectedValue = value
+                dropdownButton.Text = value
+            end
+        end
+        
+        return dropdown
+    end
+    
+    -- Color Picker Element
+    function tab:ColorPicker(text, default, callback)
+        local colorPicker = {}
+        
+        local frame = Instance.new("Frame")
+        frame.Name = text .. "ColorPicker"
+        frame.Size = UDim2.new(1, -10, 0, 30)
+        frame.Position = UDim2.new(0, 5, 0, #tabFrame:GetChildren() * 35)
+        frame.BackgroundTransparency = 1
+        frame.Parent = tabFrame
+        
+        local label = createTextLabel(text, UDim2.new(0.7, 0, 1, 0), UDim2.new(0, 0, 0, 0), frame)
+        
+        local colorFrame = Instance.new("Frame")
+        colorFrame.Size = UDim2.new(0, 30, 0, 30)
+        colorFrame.Position = UDim2.new(1, -35, 0, 0)
+        colorFrame.BackgroundColor3 = default or Color3.new(1, 1, 1)
+        colorFrame.BorderSizePixel = 0
+        colorFrame.Parent = frame
+        
+        local colorValue = default or Color3.new(1, 1, 1)
+        
+        frame.MouseButton1Click:Connect(function()
+            -- In a real implementation, you would show a color picker dialog
+            -- For this example, we'll just cycle through some colors
+            local colors = {
+                Color3.new(1, 0, 0), -- Red
+                Color3.new(0, 1, 0), -- Green
+                Color3.new(0, 0, 1), -- Blue
+                Color3.new(1, 1, 0), -- Yellow
+                Color3.new(1, 0, 1), -- Magenta
+                Color3.new(0, 1, 1), -- Cyan
+                Color3.new(1, 1, 1), -- White
+            }
+            
+            local currentIndex = 1
+            for i, color in ipairs(colors) do
+                if color == colorValue then
+                    currentIndex = i
+                    break
+                end
+            end
+            
+            local nextIndex = currentIndex + 1
+            if nextIndex > #colors then
+                nextIndex = 1
+            end
+            
+            colorValue = colors[nextIndex]
+            colorFrame.BackgroundColor3 = colorValue
+            
+            local success, err = pcall(function()
+                if callback then
+                    callback(colorValue)
+                end
+            end)
+            
+            if not success then
+                Library:Notify("Error", "Callback error: " .. tostring(err), 5, "Error")
+                warn("Callback error: " .. tostring(err))
+            end
+        end)
+        
+        function colorPicker:SetColor(color)
+            colorValue = color
+            colorFrame.BackgroundColor3 = color
+        end
+        
+        return colorPicker
+    end
+    
+    return tab
+end
+
+-- Notification System
+function Library:Notify(title, message, duration, type)
+    duration = duration or 3
+    type = type or "Info"
+    
+    local notificationId = notificationCounter
+    notificationCounter = notificationCounter + 1
+    
+    local frame = Instance.new("Frame")
+    frame.Name = "Notification" .. notificationId
+    frame.Size = UDim2.new(1, -10, 0, 60)
+    frame.Position = UDim2.new(0, 5, 1, -10)
+    frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    frame.BorderSizePixel = 0
+    frame.Parent = NotificationFrame
+    
+    -- Position notifications properly
+    local notificationCount = #NotificationFrame:GetChildren()
+    frame.Position = UDim2.new(0, 5, 1, -10 - (notificationCount * 70))
+    
+    local titleText = Instance.new("TextLabel")
+    titleText.Size = UDim2.new(1, -10, 0, 20)
+    titleText.Position = UDim2.new(0, 5, 0, 5)
+    titleText.BackgroundTransparency = 1
+    titleText.Text = "[" .. type .. "] " .. title
+    titleText.TextColor3 = Color3.new(1, 1, 1)
+    titleText.TextSize = 14
+    titleText.TextXAlignment = Enum.TextXAlignment.Left
+    titleText.Font = Enum.Font.SourceSansBold
+    titleText.Parent = frame
+    
+    local messageText = Instance.new("TextLabel")
+    messageText.Size = UDim2.new(1, -10, 0, 20)
+    messageText.Position = UDim2.new(0, 5, 0, 25)
+    messageText.BackgroundTransparency = 1
+    messageText.Text = message
+    messageText.TextColor3 = Color3.new(0.8, 0.8, 0.8)
+    messageText.TextSize = 12
+    messageText.TextXAlignment = Enum.TextXAlignment.Left
+    messageText.Font = Enum.Font.SourceSans
+    messageText.Parent = frame
+    
+    -- Animate in
+    frame.Position = UDim2.new(0, 5, 1, 10)
+    tween(frame, {Position = UDim2.new(0, 5, 1, -10 - (notificationCount * 70))}, 0.3, "Quad", "Out")
+    
+    -- Auto-remove after duration
+    delay(duration, function()
+        if frame and frame.Parent then
+            tween(frame, {Position = UDim2.new(0, 5, 1, 10)}, 0.3, "Quad", "In")
+            wait(0.3)
+            if frame and frame.Parent then
+                frame:Destroy()
+            end
+        end
+    end)
+    
+    table.insert(notifications, {
+        Id = notificationId,
+        Frame = frame
+    })
+end
+
+-- ESP Preview System
+function Library:CreatePreview()
+    local preview = {}
+    
+    -- Preview Frame
+    local previewFrame = Instance.new("Frame")
+    previewFrame.Name = "Preview"
+    previewFrame.Size = UDim2.new(0, 200, 0, 300)
+    previewFrame.Position = UDim2.new(1, -210, 0.5, -150)
+    previewFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    previewFrame.BorderSizePixel = 0
+    previewFrame.Parent = ScreenGui
+    
+    -- Preview Top Bar
+    local previewTopBar = Instance.new("Frame")
+    previewTopBar.Size = UDim2.new(1, 0, 0, 30)
+    previewTopBar.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    previewTopBar.BorderSizePixel = 0
+    previewTopBar.Parent = previewFrame
+    
+    local previewTitle = Instance.new("TextLabel")
+    previewTitle.Size = UDim2.new(1, 0, 1, 0)
+    previewTitle.BackgroundTransparency = 1
+    previewTitle.Text = "ESP Preview"
+    previewTitle.TextColor3 = Color3.new(1, 1, 1)
+    previewTitle.TextSize = 14
+    previewTitle.Font = Enum.Font.SourceSansSemibold
+    previewTitle.Parent = previewTopBar
+    
+    -- Viewport Frame
+    local viewport = Instance.new("ViewportFrame")
+    viewport.Size = UDim2.new(1, 0, 1, -30)
+    viewport.Position = UDim2.new(0, 0, 0, 30)
+    viewport.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    viewport.BorderSizePixel = 0
+    viewport.Parent = previewFrame
+    
+    -- Camera
+    local camera = Instance.new("Camera")
+    camera.FieldOfView = 70
+    camera.Parent = viewport
+    
+    viewport.CurrentCamera = camera
+    
+    -- Character Model (if available)
+    local characterModel = nil
+    local player = Players.LocalPlayer
+    
+    if player.Character then
+        characterModel = player.Character:Clone()
+        characterModel.Parent = viewport
+        camera.CFrame = CFrame.new(characterModel.HumanoidRootPart.Position + Vector3.new(0, 0, 5), characterModel.HumanoidRootPart.Position)
+    else
+        player.CharacterAdded:Connect(function(character)
+            characterModel = character:Clone()
+            characterModel.Parent = viewport
+            camera.CFrame = CFrame.new(characterModel.HumanoidRootPart.Position + Vector3.new(0, 0, 5), characterModel.HumanoidRootPart.Position)
+        end)
+    end
+    
+    -- Preview ESP Elements would be added here
+    -- This is where you would visualize ESP elements on the character model
+    
+    function preview:Update()
+        -- Update preview based on current ESP settings
+        -- This would read from getgenv() values and update the preview
+    end
+    
+    return preview
+end
+
+-- Initialize
+Library:Notify("BSMT", "UI loaded successfully", 5)
+
+return Library
